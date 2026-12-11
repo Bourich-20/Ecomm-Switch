@@ -1,13 +1,26 @@
-.vscode/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build files
+dist/
+build/
+target/
+coverage/
+
+# IDE
 .idea/
-*.iml
-*.swp
+.vscode/
+
+# Logs
+*.log
+
+# OS
 .DS_Store
 Thumbs.db
-build.log
-*.log
-.env
-.env.local
-node_modules/
-target/
-dist/

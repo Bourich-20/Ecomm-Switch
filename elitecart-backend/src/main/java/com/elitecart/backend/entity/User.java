@@ -1,3 +1,4 @@
+
 package com.elitecart.backend.entity;
 
 import jakarta.persistence.CascadeType;
@@ -9,6 +10,9 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Index;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -27,7 +31,7 @@ import java.util.Set;
 @AllArgsConstructor
 @Entity
 @Table(name = "users", indexes = {
-        @jakarta.persistence.Index(name = "idx_user_email", columnList = "email", unique = true)
+        @Index(name = "idx_user_email", columnList = "email", unique = true)
 })
 public class User extends BaseEntity {
 
@@ -46,6 +50,11 @@ public class User extends BaseEntity {
 
     @Column(name = "phone_number", length = 20)
     private String phoneNumber;
+
+    // Preferred language: English, French or Arabic
+    @Builder.Default
+    @Column(name = "preferred_language", nullable = false, length = 5)
+    private String preferredLanguage = "en";
 
     @Builder.Default
     @Column(name = "enabled", nullable = false)
@@ -85,4 +94,22 @@ public class User extends BaseEntity {
     @Builder.Default
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Address> addresses = new HashSet<>();
+
+    @PrePersist
+    public void setDefaultLanguage() {
+        if (preferredLanguage == null || preferredLanguage.isBlank()) {
+            preferredLanguage = "en";
+        }
+    }
+
+    public void changeLanguage(String language) {
+        if (language == null ||
+                !Set.of("en", "fr", "ar").contains(language.toLowerCase())) {
+            throw new IllegalArgumentException(
+                    "Unsupported language. Allowed values: en, fr, ar"
+            );
+        }
+
+        this.preferredLanguage = language.toLowerCase();
+    }
 }
