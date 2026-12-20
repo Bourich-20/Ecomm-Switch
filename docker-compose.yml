@@ -1,70 +1,120 @@
+
 services:
+
+  # ==========================================
+  # POSTGRESQL
+  # ==========================================
   postgres:
     image: postgres:16-alpine
-    container_name: elitecart-postgres
+    container_name: ecomm-switch-postgres
     restart: unless-stopped
+
     environment:
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
       POSTGRES_DB: elitecart_db
+
     ports:
       - "5433:5432"
+
     volumes:
-      - elitecart-postgres-data:/var/lib/postgresql/data
+      - ecomm-switch-postgres-data:/var/lib/postgresql/data
+
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres}"]
+      test:
+        - CMD-SHELL
+        - pg_isready -U ${DB_USERNAME:-postgres} -d elitecart_db
       interval: 10s
       timeout: 5s
       retries: 10
-    networks:
-      - elitecart-network
 
+    networks:
+      - ecomm-switch-network
+
+
+  # ==========================================
+  # SPRING BOOT BACKEND
+  # ==========================================
   backend:
     build:
       context: ./elitecart-backend
       dockerfile: Dockerfile
-    container_name: elitecart-backend
+
+    container_name: ecomm-switch-backend
     restart: unless-stopped
+
     depends_on:
       postgres:
         condition: service_healthy
+
     environment:
+      PORT: 8080
       SPRING_PROFILES_ACTIVE: docker
+
       DB_URL: jdbc:postgresql://postgres:5432/elitecart_db
       DB_USERNAME: ${DB_USERNAME:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
+
       JWT_SECRET: ${JWT_SECRET}
+
       MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
+
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:5173}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@elitecart.com}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+
+      DDL_AUTO: ${DDL_AUTO:-update}
+      SHOW_SQL: ${SHOW_SQL:-false}
+
     ports:
       - "8080:8080"
-    networks:
-      - elitecart-network
 
+    volumes:
+      - ecomm-switch-uploads:/app/uploads/products
+
+    networks:
+      - ecomm-switch-network
+
+
+  # ==========================================
+  # REACT FRONTEND
+  # ==========================================
   frontend:
     build:
       context: ./elitecart-frontend
       dockerfile: Dockerfile
-    container_name: elitecart-frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8080/api
+
+    container_name: ecomm-switch-frontend
     restart: unless-stopped
+
     depends_on:
       - backend
-    environment:
-      VITE_API_BASE_URL: http://localhost:8080/api
+
     ports:
       - "5173:80"
-    networks:
-      - elitecart-network
 
+    networks:
+      - ecomm-switch-network
+
+
+# ==========================================
+# NETWORKS
+# ==========================================
 networks:
-  elitecart-network:
+  ecomm-switch-network:
     driver: bridge
 
+
+# ==========================================
+# PERSISTENT VOLUMES
+# ==========================================
 volumes:
-  elitecart-postgres-data:
+  ecomm-switch-postgres-data:
+  ecomm-switch-uploads:

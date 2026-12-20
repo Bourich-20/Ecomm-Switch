@@ -1,16 +1,45 @@
-# ---- Build stage ----
+
+# ==========================================
+# BUILD STAGE
+# ==========================================
 FROM node:20-alpine AS build
+
 WORKDIR /app
+
+# Copy package files
 COPY package*.json ./
-RUN npm install
+
+# Install dependencies
+RUN npm ci
+
+# Copy frontend source
 COPY . .
-ARG VITE_API_BASE_URL=http://localhost:8080/api
-ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+
+# Backend public URL
+ARG VITE_API_BASE_URL=https://ecomm-switch-backend-982nct.hostkb.com/api
+
+# Make variable available to Vite
+ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
+
+# Build React application
 RUN npm run build
 
-# ---- Serve stage ----
+
+# ==========================================
+# NGINX PRODUCTION STAGE
+# ==========================================
 FROM nginx:1.27-alpine
-COPY --from=build /app/dist /usr/share/nginx/html
+
+# Remove default configuration
+RUN rm -f /etc/nginx/conf.d/default.conf
+
+# Copy custom Nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+# Copy production files
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# Nginx port
 EXPOSE 80
+
 CMD ["nginx", "-g", "daemon off;"]
